@@ -1,0 +1,205 @@
+--// SERVICES
+local UIS = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+
+local LP = Players.LocalPlayer
+
+--// CONFIG
+local Config = {
+    Keybind = "S",
+    Theme = {
+        Main = Color3.fromRGB(20,20,20),
+        Accent = Color3.fromRGB(120,0,255)
+    }
+}
+
+local function save()
+    if writefile then
+        writefile("finalhub.json", HttpService:JSONEncode(Config))
+    end
+end
+
+--// GUI ROOT
+local Gui = Instance.new("ScreenGui", game.CoreGui)
+
+-- OPEN BUTTON
+local Open = Instance.new("TextButton", Gui)
+Open.Size = UDim2.new(0,60,0,60)
+Open.Position = UDim2.new(0,10,0.5,-30)
+Open.Text = "S"
+Open.BackgroundColor3 = Config.Theme.Accent
+Instance.new("UICorner", Open)
+
+-- MAIN
+local Main = Instance.new("Frame", Gui)
+Main.Size = UDim2.new(0,700,0,450)
+Main.Position = UDim2.new(0.5,-350,0.5,-225)
+Main.Visible = false
+Main.BackgroundColor3 = Config.Theme.Main
+Main.Active = true
+Main.Draggable = true
+Instance.new("UICorner", Main)
+
+-- TITLE
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1,0,0,40)
+Title.Text = "FINAL FORM HUB"
+Title.TextScaled = true
+Title.BackgroundTransparency = 1
+Title.TextColor3 = Color3.new(1,1,1)
+
+-- CONSOLE
+local Console = Instance.new("TextLabel", Main)
+Console.Size = UDim2.new(1,0,0,30)
+Console.Position = UDim2.new(0,0,1,-30)
+Console.BackgroundColor3 = Color3.fromRGB(10,10,10)
+Console.TextColor3 = Color3.new(1,1,1)
+
+local function log(msg)
+    Console.Text = msg
+end
+
+-- NOTIFY
+local function notify(msg)
+    local n = Instance.new("TextLabel", Gui)
+    n.Size = UDim2.new(0,200,0,40)
+    n.Position = UDim2.new(1,-210,1,-50)
+    n.Text = msg
+    n.BackgroundColor3 = Config.Theme.Main
+    n.TextColor3 = Color3.new(1,1,1)
+    Instance.new("UICorner", n)
+
+    TweenService:Create(n,TweenInfo.new(0.3),{
+        Position = UDim2.new(1,-210,1,-100)
+    }):Play()
+
+    task.wait(2)
+    n:Destroy()
+end
+
+-- FPS HUD
+local FPS = Instance.new("TextLabel", Main)
+FPS.Position = UDim2.new(0,10,0,40)
+FPS.Size = UDim2.new(0,120,0,20)
+FPS.BackgroundTransparency = 1
+FPS.TextColor3 = Color3.new(1,1,1)
+
+RunService.RenderStepped:Connect(function(dt)
+    FPS.Text = "FPS: "..math.floor(1/dt)
+end)
+
+-- WINDOW SYSTEM
+local function createWindow(name,x)
+    local w = Instance.new("Frame", Main)
+    w.Size = UDim2.new(0,200,0,250)
+    w.Position = UDim2.new(0,x,0,80)
+    w.BackgroundColor3 = Color3.fromRGB(30,30,30)
+    w.Active = true
+    w.Draggable = true
+    Instance.new("UICorner", w)
+
+    local t = Instance.new("TextLabel", w)
+    t.Size = UDim2.new(1,0,0,25)
+    t.Text = name
+    t.BackgroundTransparency = 1
+    t.TextColor3 = Color3.new(1,1,1)
+
+    return w
+end
+
+local PlayerWin = createWindow("Player",10)
+local ThemeWin = createWindow("Theme",230)
+local PluginWin = createWindow("Plugins",450)
+
+-- BUTTON
+local function btn(parent,text,y,func)
+    local b = Instance.new("TextButton", parent)
+    b.Size = UDim2.new(0.9,0,0,30)
+    b.Position = UDim2.new(0.05,0,0,y)
+    b.Text = text
+    b.BackgroundColor3 = Color3.fromRGB(50,50,50)
+    b.TextColor3 = Color3.new(1,1,1)
+    Instance.new("UICorner", b)
+
+    b.MouseButton1Click:Connect(function()
+        func()
+        log(text)
+        notify(text)
+    end)
+end
+
+-- PLAYER
+btn(PlayerWin,"Speed+",30,function()
+    local h = LP.Character and LP.Character:FindFirstChild("Humanoid")
+    if h then h.WalkSpeed += 4 end
+end)
+
+btn(PlayerWin,"Jump+",70,function()
+    local h = LP.Character and LP.Character:FindFirstChild("Humanoid")
+    if h then h.JumpPower += 10 end
+end)
+
+-- THEME EDITOR
+btn(ThemeWin,"Purple",30,function()
+    Main.BackgroundColor3 = Color3.fromRGB(60,0,120)
+end)
+
+btn(ThemeWin,"Dark",70,function()
+    Main.BackgroundColor3 = Color3.fromRGB(20,20,20)
+end)
+
+-- PLUGIN SYSTEM
+local Plugins = {}
+
+local function registerPlugin(name,func)
+    Plugins[name] = func
+end
+
+btn(PluginWin,"Run Plugins",30,function()
+    for name,func in pairs(Plugins) do
+        func()
+    end
+end)
+
+-- SAMPLE PLUGIN
+registerPlugin("Example",function()
+    notify("Plugin executed")
+end)
+
+-- RESIZE
+local Resizer = Instance.new("Frame", Main)
+Resizer.Size = UDim2.new(0,20,0,20)
+Resizer.Position = UDim2.new(1,-20,1,-20)
+Resizer.BackgroundColor3 = Color3.fromRGB(100,100,100)
+
+local resizing=false
+Resizer.InputBegan:Connect(function()
+    resizing=true
+end)
+UIS.InputEnded:Connect(function()
+    resizing=false
+end)
+
+UIS.InputChanged:Connect(function(i)
+    if resizing and i.UserInputType == Enum.UserInputType.MouseMovement then
+        Main.Size = UDim2.new(0,i.Position.X,0,i.Position.Y)
+    end
+end)
+
+-- TOGGLE
+local function toggle()
+    Main.Visible = not Main.Visible
+end
+
+Open.MouseButton1Click:Connect(toggle)
+
+UIS.InputBegan:Connect(function(i)
+    if i.KeyCode == Enum.KeyCode[Config.Keybind] then
+        toggle()
+    end
+end)
+
+log("FINAL FORM LOADED 💀")
